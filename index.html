@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PediBiotic | وب‌اپلیکیشن راهنمای بالینی و دارویی کودکان</title>
+
+  <!-- فونت فارسی Vazirmatn از Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'system-ui', '-apple-system', 'Tahoma', 'sans-serif'],
+          },
+          colors: {
+            medical: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      font-family: 'Vazirmatn', system-ui, -apple-system, Tahoma, sans-serif;
+      background-color: #f8fafc;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- کانتینر اعلان‌ها (جایگزین alert) -->
+  <div id="toast-container" class="fixed top-4 left-4 right-4 sm:right-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =========================================================
+       صفحه ورود پزشکان (Login View)
+       ========================================================= -->
+  <section id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-50 via-teal-50/70 to-sky-50">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-100 p-6 sm:p-8 fade-in">
+      <!-- لوگوی PediBiotic -->
+      <div class="flex flex-col items-center text-center mb-7">
+        <div class="p-3.5 rounded-2xl bg-gradient-to-tr from-[#0f766e] to-[#0284c7] text-white flex items-center justify-center shadow-lg shadow-teal-700/25 mb-4">
+          <svg class="w-11 h-11" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="لوگوی PediBiotic">
+            <rect x="6" y="6" width="36" height="36" rx="10" stroke="white" stroke-width="2.5" stroke-opacity="0.35"/>
+            <path d="M24 13V35M13 24H35" stroke="white" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="34" cy="14" r="4" fill="#38bdf8" stroke="white" stroke-width="2"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">ورود پزشکان PediBiotic</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1.5">سامانه تخصصی راهنمای بالینی، دارویی و محاسبات کودکان</p>
+      </div>
+
+      <!-- فرم ورود -->
+      <form id="login-form" class="space-y-4" novalidate>
+        <div>
+          <label for="doctor-code-input" class="block text-sm font-bold text-slate-700 mb-2">
+            کد اختصاصی پزشک
+          </label>
+          <input
+            id="doctor-code-input"
+            type="text"
+            dir="ltr"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="مثلا : DRA1234"
+class="w-full text-center text-xl font-extrabold tracking-widest uppercase px-4 py-4 rounded-2xl border-2 border-slate-200 focus:border-[#0f766e] focus:ring-4 focus:ring-teal-600/15 outline-none transition bg-slate-50 focus:bg-white"
+          />
+          <p class="text-xs text-slate-400 mt-2 text-center">
+            پاک‌سازی خودکار فاصله‌ها، تبدیل اعداد فارسی و یکسان‌سازی حروف فعال است.
+          </p>
+        </div>
+
+        <!-- نمایش خطا یا وضعیت -->
+        <div id="login-feedback" class="hidden rounded-2xl p-3.5 text-sm font-semibold" role="alert"></div>
+
+        <button
+          id="login-submit-btn"
+          type="submit"
+          class="w-full py-3.5 px-5 rounded-2xl bg-[#0f766e] hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-base shadow-md shadow-teal-700/20 transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <span id="login-btn-text">ورود به سامانه</span>
+          <svg id="login-spinner" class="hidden w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+        </button>
+      </form>
+
+      <!-- نکته امنیتی شفاف -->
+      <div class="mt-6 p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
+        <div class="font-bold mb-1">یادداشت امنیتی نسخه استاتیک:</div>
+        این نسخه برای پیش‌نمایش و اجرای محلی HTML بدون سرور طراحی شده است و کدهای ورود در سمت مرورگر قرار دارند. برای امنیت واقعی در محیط عملیاتی (Production)، پیاده‌سازی احراز هویت سمت سرور ضروری است.
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       پوسته اصلی وب‌اپلیکیشن (App Shell)
+       ========================================================= -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+    <!-- سایدبار دسکتاپ -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-72 bg-white border-l border-slate-200/80 fixed inset-y-0 right-0 z-30 shadow-sm">
+      <div class="p-5 border-b border-slate-100 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0f766e] to-[#0284c7] text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 48 48" fill="none">
+            <path d="M24 12V36M12 24H36" stroke="white" stroke-width="4.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="font-extrabold text-slate-900 text-lg leading-tight">PediBiotic</div>
+          <div class="text-xs text-[#0f766e] font-semibold">دستیار بالینی کودکان</div>
+        </div>
+      </div>
+
+      <!-- کارت پزشک واردشده -->
+      <div class="mx-4 mt-4 p-3.5 rounded-2xl bg-teal-50/80 border border-teal-100">
+        <div class="text-xs text-[#0f766e] font-medium">پزشک واردشده:</div>
+        <div id="sidebar-doctor-name" class="font-extrabold text-slate-900 text-sm mt-0.5 truncate">—</div>
+        <div id="sidebar-log-status" class="text-[11px] text-slate-500 mt-1.5 leading-snug"></div>
+      </div>
+
+      <!-- منوی ناوبری دسکتاپ -->
+      <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto" aria-label="منوی اصلی">
+        <button data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition">
+          <span>:house:</span><span>داشبورد</span>
+        </button>
+        <button data-nav="guidelines" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition">
+          <span>🩺</span><span>راهنمای بالینی</span>
+</button>
+        <button data-nav="drugs" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition">
+          <span>:pill:</span><span>راهنمای دارویی</span>
+        </button>
+        <button data-nav="dose-calc" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition">
+          <span>🧮</span><span>محاسبه‌گر دوز</span>
+        </button>
+        <button data-nav="bmi-calc" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition">
+          <span>:straight_ruler:</span><span>محاسبه‌گر BMI کودکان</span>
+        </button>
+      </nav>
+
+      <!-- دکمه خروج دسکتاپ -->
+      <div class="p-4 border-t border-slate-100">
+        <button id="desktop-logout-btn" class="w-full py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-sm transition flex items-center justify-center gap-2">
+          <span>خروج از حساب</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- محتوای اصلی -->
+    <div class="flex-1 flex flex-col lg:mr-72 min-w-0 pb-24 lg:pb-10">
+
+      <!-- هدر چسبان -->
+      <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 py-3">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button id="global-back-btn" class="hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition flex items-center gap-1 shrink-0" title="بازگشت">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+              <span>بازگشت</span>
+            </button>
+            <div class="min-w-0">
+              <h2 id="header-title" class="font-extrabold text-slate-900 text-base sm:text-lg truncate">داشبورد PediBiotic</h2>
+              <p id="header-subtitle" class="text-xs text-[#0f766e] font-medium truncate lg:hidden">—</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="header-home-btn" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">
+              خانه
+            </button>
+            <button id="mobile-logout-btn" class="lg:hidden px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+              خروج
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- کانتینر صفحات -->
+      <main id="main-content" class="flex-1 px-4 sm:px-6 py-5 max-w-5xl w-full mx-auto"></main>
+    </div>
+
+    <!-- نوار ناوبری پایین موبایل -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 grid grid-cols-5 gap-1 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]" aria-label="منوی موبایل">
+      <button data-nav="dashboard" class="mobile-nav-item flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold">
+        <span class="text-base leading-none mb-1">:house:</span><span>داشبورد</span>
+      </button>
+      <button data-nav="guidelines" class="mobile-nav-item flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold">
+        <span class="text-base leading-none mb-1">🩺</span><span>بالینی</span>
+      </button>
+      <button data-nav="drugs" class="mobile-nav-item flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold">
+        <span class="text-base leading-none mb-1">:pill:</span><span>داروها</span>
+      </button>
+<button data-nav="dose-calc" class="mobile-nav-item flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold">
+        <span class="text-base leading-none mb-1">🧮</span><span>دوز دارو</span>
+      </button>
+      <button data-nav="bmi-calc" class="mobile-nav-item flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold">
+        <span class="text-base leading-none mb-1">:straight_ruler:</span><span>BMI</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- =========================================================
+       منطق برنامه (JavaScript)
+       ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         ۱. تنظیمات احراز هویت و اتصال Google Forms
+         ========================================================= */
+      const SESSION_KEY = 'pedibiotic_session_v3';
+      const GOOGLE_FORM_URL =
+        'https://docs.google.com/forms/d/e/1FAIpQLSfPFgllo6Lc1Mw1OE8lK40FURde41OWP4Pd08koMMVOnEThPw/formResponse';
+      const GOOGLE_FORM_NAME_ENTRY = 'entry.934379847';
+
+      const AUTHORIZED_DOCTORS = {
+        DRS1597: 'دکتر سالاری نژاد',
+        DRA3719: 'دکتر امین زاده',
+        DRA1719: 'دکتر صادقی اردکانی',
+        DRA5714: 'دکتر علیزاده',
+        DRS2491: 'دکتر سلحشور',
+        DRG4687: 'دکتر غفاریان',
+        DRE7282: 'دکتر امام جمعه',
+        DRD9317: 'دکتر دانشمند',
+        DRA9575: 'دکتر علی اکبریان',
+        DRM2528: 'دکتر محمدی',
+        DRA6148: 'دکتر عطایی',
+        DRM9874: 'دکتر مرتضایی',
+        DRP6547: 'دکتر پایان',
+        DRM8521: 'دکتر مصدق',
+        DRM7412: 'دکتر مجدی',
+        DRG1236: 'دکتر قدیمی',
+        DRR1478: 'دکتر راعی',
+        DRB1826: 'دکتر بختیاری',
+      };
+
+      const NOT_IN_ORIGINAL = 'درج نشده در فایل اصلی';
+      const PENDING_EXTRACTION = 'در انتظار استخراج از فایل اصلی';
+      const CLINICAL_PENDING = 'در انتظار استخراج متن از فایل اصلی';
+
+      /* =========================================================
+         ۲. داده‌های ۱۲ دارو + اطلاعات دقیق استخراج‌شده برای ۳ داروی اول
+         ========================================================= */
+      const DRUGS_DATA = [
+        {
+          id: 'amoxicillin',
+          name: 'Amoxicillin',
+          faName: 'آموکسی‌سیلین',
+          dosePerKg: 90,
+          frequency: 2,
+          freqLabel: '۲ نوبت در روز',
+          maxDose: 4000,
+          details: {
+            drugClass: NOT_IN_ORIGINAL,
+            mechanism: NOT_IN_ORIGINAL,
+            indications: ['Otitis media', 'Pharyngitis', 'Sinusitis', 'Pneumonia'],
+            contraindications: ['Penicillin allergy'],
+            sideEffects: ['Rash', 'Diarrhea'],
+            clinicalNotes: ['First line for otitis media', 'Use high dose for resistant pneumococcus'],
+            linkedDiseases: NOT_IN_ORIGINAL,
+          },
+        },
+        {
+          id: 'augmentin',
+          name: 'Augmentin (Amoxicillin/Clavulanate)',
+          faName: 'آگمنتین (کوآموکسی‌کلاو)',
+          dosePerKg: 90,
+          frequency: 2,
+          freqLabel: '۲ نوبت در روز',
+          maxDose: 4000,
+          details: {
+            drugClass: 'Penicillin + beta-lactamase inhibitor',
+            mechanism: NOT_IN_ORIGINAL,
+            indications: ['Otitis media (treatment failure)', 'Sinusitis', 'Animal bites'],
+            contraindications: NOT_IN_ORIGINAL,
+            sideEffects: ['More GI side effects than amoxicillin'],
+            clinicalNotes: ['Covers beta-lactamase producers', 'More GI side effects than amoxicillin'],
+            linkedDiseases: NOT_IN_ORIGINAL,
+          },
+        },
+        {
+          id: 'azithromycin',
+          name: 'Azithromycin',
+          faName: 'آزیترومایسین',
+          dosePerKg: 10,
+          frequency: 1,
+{ id: 'notes', heading: 'نکات بالینی', content: CLINICAL_PENDING },
+              ],
+            },
+            {
+              id: 'atopic-dermatitis',
+              title: 'Atopic Dermatitis / Eczema',
+              useTabs: false,
+              sections: [
+                { id: 'overview', heading: 'تشخیص و ارزیابی بالینی', content: CLINICAL_PENDING },
+                { id: 'treatment', heading: 'درمان', content: CLINICAL_PENDING },
+                { id: 'notes', heading: 'نکات بالینی', content: CLINICAL_PENDING },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'fever',
+          title: 'تب بدون کانون',
+          enTitle: 'Fever Without Focus',
+          icon: '🌡',
+          items: [
+            {
+              id: 'fever-under-28',
+              title: 'نوزادان کمتر از ۲۸ روز',
+              useTabs: false,
+              sections: [
+                { id: 'workup', heading: 'ارزیابی و آزمایش‌ها', content: CLINICAL_PENDING },
+                { id: 'management', heading: 'اقدامات درمانی', content: CLINICAL_PENDING },
+                { id: 'notes', heading: 'نکات بالینی', content: CLINICAL_PENDING },
+              ],
+            },
+            {
+              id: 'fever-29-60',
+              title: 'شیرخواران ۲۹ تا ۶۰ روز',
+              useTabs: false,
+              sections: [
+                { id: 'workup', heading: 'ارزیابی و آزمایش‌ها', content: CLINICAL_PENDING },
+                { id: 'management', heading: 'اقدامات درمانی', content: CLINICAL_PENDING },
+                { id: 'notes', heading: 'نکات بالینی', content: CLINICAL_PENDING },
+              ],
+            },
+            {
+              id: 'fever-61-90',
+              title: 'شیرخواران ۶۱ تا ۹۰ روز',
+              useTabs: false,
+              sections: [
+                { id: 'workup', heading: 'ارزیابی و آزمایش‌ها', content: CLINICAL_PENDING },
+                { id: 'management', heading: 'اقدامات درمانی', content: CLINICAL_PENDING },
+                { id: 'notes', heading: 'نکات بالینی', content: CLINICAL_PENDING },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'gi',
+          title: 'گوارش',
+          enTitle: 'GI',
+          icon: '🩺',
+          items: [
+            {
+              id: 'appendicitis',
+              title: 'Appendicitis',
+              useTabs: false,
+              sections: [
+                { id: 'diagnosis', heading: 'تشخیص', content: CLINICAL_PENDING },
+                { id: 'treatment', heading: 'درمان', content: CLINICAL_PENDING },
+                { id: 'notes', heading: 'نکات بالینی', content: CLINICAL_PENDING },
+              ],
+            },
+            {
+              id: 'functional-constipation',
+              title: 'Functional Constipation',
+              useTabs: false,
+              sections: [
+                { id: 'diagnosis', heading: 'تشخیص', content: CLINICAL_PENDING },
+                { id: 'treatment', heading: 'درمان', content: CLINICAL_PENDING },
+                { id: 'notes', heading: 'نکات بالینی', content: CLINICAL_PENDING },
+              ],
+            },
+            {
+              id: 'acute-gastroenteritis',
+              title: 'Acute Gastroenteritis',
+              useTabs: false,
+              sections: [
+                { id: 'diagnosis', heading: 'تشخیص', content: CLINICAL_PENDING },
+                { id: 'treatment', heading: 'درمان', content: CLINICAL_PENDING },
+                { id: 'notes', heading: 'نکات بالینی', content: CLINICAL_PENDING },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'ear',
+          title: 'عفونت گوش',
+          enTitle: 'Ear Infections',
+          icon: ':ear:',
+          items: [
+            {
+              id: 'aom',
+              title: 'Acute Otitis Media',
+useTabs: true,
+              sections: [
+                { id: 'diagnosis', heading: 'Diagnosis', content: CLINICAL_PENDING },
+                { id: 'treatment', heading: 'Treatment', content: CLINICAL_PENDING },
+                { id: 'clinical-notes', heading: 'Clinical Notes', content: CLINICAL_PENDING },
+              ],
+            },
+            {
+              id: 'otitis-externa',
+              title: 'Otitis Externa',
+              useTabs: true,
+              sections: [
+                { id: 'diagnosis', heading: 'Diagnosis', content: CLINICAL_PENDING },
+                { id: 'treatment', heading: 'Treatment', content: CLINICAL_PENDING },
+                { id: 'clinical-notes', heading: 'Clinical Notes', content: CLINICAL_PENDING },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'uti',
+          title: 'عفونت ادراری کودکان',
+          enTitle: 'Pediatric UTI',
+          icon: '🧪',
+          items: [
+            {
+              id: 'pediatric-uti',
+              title: 'Pediatric UTI',
+              useTabs: true,
+              sections: [
+                { id: 'diagnosis', heading: 'Diagnosis', content: CLINICAL_PENDING },
+                { id: 'empiric', heading: 'Empiric Antibiotics', content: CLINICAL_PENDING },
+                { id: 'clinical-notes', heading: 'Clinical Notes', content: CLINICAL_PENDING },
+                { id: 'imaging', heading: 'Imaging', content: CLINICAL_PENDING },
+                { id: 'follow-up', heading: 'Follow-up', content: CLINICAL_PENDING },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'respiratory',
+          title: 'عفونت‌های تنفسی',
+          enTitle: 'Respiratory',
+          icon: '🫁',
+          items: [
+            {
+              id: 'bronchiolitis',
+              title: 'Bronchiolitis',
+              useTabs: false,
+              sections: [
+                { id: 'diagnosis', heading: 'تشخیص', content: CLINICAL_PENDING },
+                { id: 'treatment', heading: 'درمان', content: CLINICAL_PENDING },
+                { id: 'notes', heading: 'نکات بالینی', content: CLINICAL_PENDING },
+              ],
+            },
+            {
+              id: 'croup',
+              title: 'Croup',
+              useTabs: false,
+              sections: [
+                { id: 'diagnosis', heading: 'تشخیص', content: CLINICAL_PENDING },
+                { id: 'treatment', heading: 'درمان', content: CLINICAL_PENDING },
+                { id: 'notes', heading: 'نکات بالینی', content: CLINICAL_PENDING },
+              ],
+            },
+            {
+              id: 'pediatric-pneumonia',
+              title: 'Pediatric Pneumonia',
+              useTabs: false,
+              sections: [
+                { id: 'diagnosis', heading: 'تشخیص', content: CLINICAL_PENDING },
+                { id: 'treatment', heading: 'درمان', content: CLINICAL_PENDING },
+                { id: 'notes', heading: 'نکات بالینی', content: CLINICAL_PENDING },
+              ],
+            },
+          ],
+        },
+      ];
+
+      /* =========================================================
+         ۴. وضعیت برنامه (State)
+         ========================================================= */
+      const state = {
+        doctorName: null,
+        logStatusText: '',
+        isSubmittingLogin: false,
+        currentView: 'dashboard',
+        viewParams: {},
+        history: [],
+        globalSearchQuery: '',
+        selectedDrugCalcId: DRUGS_DATA[0].id,
+      };
+
+      /* =========================================================
+         ۵. توابع کمکی (تبدیل اعداد فارسی/عربی، فرمت عدد، Toast)
+         ========================================================= */
+      function normalizeTextDigits(raw) {
+        if (raw === null || raw === undefined) return '';
+const persian = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+        const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+        let str = String(raw).trim();
+        for (let i = 0; i < 10; i++) {
+          str = str.split(persian[i]).join(String(i)).split(arabic[i]).join(String(i));
+        }
+        return str;
+      }
+
+      function parseLocalizedDecimal(raw) {
+        const cleaned = normalizeTextDigits(raw).replace(/[٫,\/]/g, '.');
+        if (!cleaned || !/^-?\d+(\.\d+)?$/.test(cleaned)) {
+          return NaN;
+        }
+        return Number(cleaned);
+      }
+
+      function formatNumber(num) {
+        const rounded = Math.round(num * 10) / 10;
+        return Number.isInteger(rounded)
+          ? rounded.toLocaleString('en-US')
+          : rounded.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const styles = {
+          success: 'bg-emerald-600 text-white',
+          error: 'bg-rose-600 text-white',
+          warning: 'bg-amber-500 text-slate-950',
+          info: 'bg-slate-800 text-white',
+        };
+        const toast = document.createElement('div');
+        toast.className = pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-sm font-semibold fade-in ${styles[type] || styles.info};
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 260);
+        }, 3200);
+      }
+
+      /* =========================================================
+         ۶. ورود پزشکان، sessionStorage و Google Forms
+         ========================================================= */
+      const loginForm = document.getElementById('login-form');
+      const codeInput = document.getElementById('doctor-code-input');
+      const loginFeedback = document.getElementById('login-feedback');
+      const loginSubmitBtn = document.getElementById('login-submit-btn');
+      const loginBtnText = document.getElementById('login-btn-text');
+      const loginSpinner = document.getElementById('login-spinner');
+
+      function showLoginError(message) {
+        loginFeedback.textContent = message;
+        loginFeedback.className = 'rounded-2xl p-3.5 text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+        loginFeedback.classList.remove('hidden');
+      }
+
+      loginForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (state.isSubmittingLogin) return;
+
+        const cleanedCode = normalizeTextDigits(codeInput.value).toUpperCase();
+        if (!cleanedCode) {
+          showLoginError('لطفاً کد اختصاصی پزشک را وارد کنید.');
+          codeInput.focus();
+          return;
+        }
+
+        state.isSubmittingLogin = true;
+        loginSubmitBtn.disabled = true;
+        loginBtnText.textContent = 'در حال بررسی کد...';
+        loginSpinner.classList.remove('hidden');
+        loginFeedback.classList.add('hidden');
+
+        await new Promise((r) => setTimeout(r, 300));
+
+        const userName = AUTHORIZED_DOCTORS[cleanedCode];
+        if (!userName) {
+          state.isSubmittingLogin = false;
+          loginSubmitBtn.disabled = false;
+          loginBtnText.textContent = 'ورود به سامانه';
+          loginSpinner.classList.add('hidden');
+          showLoginError('کد واردشده اشتباه است. لطفاً مجدداً بررسی کنید.');
+          return;
+        }
+
+        // ارسال فقط نام پزشک به Google Forms در حالت no-cors
+        let logStatus = 'درخواست ثبت ورود ارسال شد (در حالت no-cors امکان تأیید پاسخ سرور وجود ندارد).';
+        try {
+          const formData = new FormData();
+formData.append(GOOGLE_FORM_NAME_ENTRY, userName);
+          await fetch(GOOGLE_FORM_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: formData,
+          });
+        } catch (err) {
+          logStatus = 'ارسال درخواست ثبت ورود به دلیل خطای شبکه انجام نشد.';
+        }
+
+        state.doctorName = userName;
+        state.logStatusText = logStatus;
+        state.isSubmittingLogin = false;
+
+        try {
+          sessionStorage.setItem(
+            SESSION_KEY,
+            JSON.stringify({ doctorName: userName, logStatusText: logStatus })
+          );
+        } catch (err) {}
+
+        loginSubmitBtn.disabled = false;
+        loginBtnText.textContent = 'ورود به سامانه';
+        loginSpinner.classList.add('hidden');
+
+        enterApp(true);
+      });
+
+      function enterApp(isFreshLogin) {
+        document.getElementById('login-view').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        document.getElementById('sidebar-doctor-name').textContent = state.doctorName;
+        document.getElementById('sidebar-log-status').textContent = state.logStatusText;
+        document.getElementById('header-subtitle').textContent = state.doctorName;
+
+        state.history = [];
+        navigate('dashboard', {}, false);
+        if (isFreshLogin) {
+          showToast(خوش آمدید، ${state.doctorName} — درخواست ثبت ورود ارسال شد, 'success');
+        }
+      }
+
+      function logout() {
+        try {
+          sessionStorage.removeItem(SESSION_KEY);
+        } catch (err) {}
+        state.doctorName = null;
+        state.logStatusText = '';
+        state.history = [];
+        state.globalSearchQuery = '';
+        codeInput.value = '';
+        loginFeedback.classList.add('hidden');
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('login-view').classList.remove('hidden');
+        showToast('از حساب کاربری خارج شدید.', 'info');
+      }
+
+      document.getElementById('desktop-logout-btn').addEventListener('click', logout);
+      document.getElementById('mobile-logout-btn').addEventListener('click', logout);
+
+      /* =========================================================
+         ۷. روتر و ناوبری
+         ========================================================= */
+      function navigate(view, params = {}, pushHistory = true) {
+        if (pushHistory && state.currentView) {
+          state.history.push({ view: state.currentView, params: { ...state.viewParams } });
+        }
+        state.currentView = view;
+        state.viewParams = params;
+        updateNavStyles();
+        renderView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function goBack() {
+        if (state.history.length > 0) {
+          const prev = state.history.pop();
+          navigate(prev.view, prev.params, false);
+        } else {
+          navigate('dashboard', {}, false);
+        }
+      }
+
+      document.getElementById('global-back-btn').addEventListener('click', goBack);
+      document.getElementById('header-home-btn').addEventListener('click', () => {
+        state.history = [];
+        navigate('dashboard', {}, false);
+      });
+
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => navigate(btn.getAttribute('data-nav'), {}));
+      });
+
+      function updateNavStyles() {
+        const backBtn = document.getElementById('global-back-btn');
+        backBtn.classList.toggle('hidden', state.currentView === 'dashboard');
+
+        const baseNav =
+          state.currentView.startsWith('guideline') ? 'guidelines' :
+          state.currentView === 'drug-detail' ? 'drugs' :
+          state.currentView;
+
+        document.querySelectorAll('.nav-item').forEach((el) => {
+const active = el.getAttribute('data-nav') === baseNav;
+          el.className = active
+            ? 'nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold bg-[#0f766e] text-white shadow-sm transition'
+            : 'nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition';
+        });
+
+        document.querySelectorAll('.mobile-nav-item').forEach((el) => {
+          const active = el.getAttribute('data-nav') === baseNav;
+          el.className = active
+            ? 'mobile-nav-item flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold text-[#0f766e] bg-teal-50'
+            : 'mobile-nav-item flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium text-slate-500';
+        });
+      }
+
+      /* =========================================================
+         ۸. رندر صفحات
+         ========================================================= */
+      function renderView() {
+        const main = document.getElementById('main-content');
+        const titleEl = document.getElementById('header-title');
+
+        switch (state.currentView) {
+          case 'dashboard':
+            titleEl.textContent = 'داشبورد PediBiotic';
+            renderDashboard(main);
+            break;
+          case 'guidelines':
+            titleEl.textContent = 'راهنمای بالینی';
+            renderGuidelinesList(main);
+            break;
+          case 'guideline-detail':
+            renderGuidelineDetail(main, titleEl);
+            break;
+          case 'drugs':
+            titleEl.textContent = 'راهنمای دارویی (۱۲ دارو)';
+            renderDrugsList(main);
+            break;
+          case 'drug-detail':
+            renderDrugDetail(main, titleEl);
+            break;
+          case 'dose-calc':
+            titleEl.textContent = 'محاسبه‌گر دوز داروها';
+            renderDoseCalculator(main);
+            break;
+          case 'bmi-calc':
+            titleEl.textContent = 'محاسبه‌گر BMI کودکان';
+            renderBmiCalculator(main);
+            break;
+          default:
+            navigate('dashboard', {}, false);
+        }
+      }
+
+      /* ---------- داشبورد ---------- */
+      function renderDashboard(container) {
+        container.innerHTML = `
+          <div class="space-y-6 fade-in">
+            <!-- کارت خوش‌آمدگویی -->
+            <div class="rounded-3xl bg-gradient-to-l from-[#0f766e] via-teal-700 to-[#0284c7] text-white p-6 sm:p-7 shadow-lg shadow-teal-900/15">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <div class="text-teal-100 text-xs sm:text-sm font-medium">خوش آمدید به سامانه PediBiotic</div>
+                  <h1 class="text-xl sm:text-2xl font-extrabold mt-1">${state.doctorName}</h1>
+                  <p class="text-xs sm:text-sm text-teal-50/90 mt-2">
+                    راهنمای بالینی، راهنمای ۱۲ آنتی‌بیوتیک، محاسبه‌گر دوز بر اساس وزن و محاسبه‌گر BMI کودکان
+                  </p>
+                </div>
+                <div class="bg-white/15 backdrop-blur-sm rounded-2xl px-4 py-3 text-xs leading-relaxed sm:max-w-xs border border-white/20">
+                  <div class="font-bold mb-0.5">وضعیت ثبت ورود:</div>
+                  <div class="text-teal-50">${state.logStatusText}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- جست‌وجوی سریع -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+              <label for="global-search-input" class="block text-sm font-bold text-slate-800 mb-2">
+                جست‌وجوی سریع در داروها و راهنماهای بالینی
+              </label>
+              <div class="flex gap-2">
+                <input
+id="global-search-input"
+                  type="text"
+                  value="${state.globalSearchQuery}"
+                  placeholder="مثلاً: Amoxicillin، Croup، UTI، Impetigo..."
+                  class="flex-1 px-4 py-3 rounded-2xl border border-slate-200 focus:border-[#0f766e] focus:ring-4 focus:ring-teal-600/10 outline-none text-sm bg-slate-50 focus:bg-white transition"
+                />
+                <button id="global-search-clear" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition shrink-0">
+                  پاک کردن
+                </button>
+              </div>
+              <div id="global-search-results" class="mt-3"></div>
+            </div>
+
+            <!-- کارت‌های دسترسی سریع -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <button data-goto="guidelines" class="text-right group bg-white hover:border-[#0f766e] border border-slate-200/80 rounded-3xl p-5 shadow-sm hover:shadow-md transition">
+                <div class="w-12 h-12 rounded-2xl bg-teal-50 text-2xl flex items-center justify-center mb-3 group-hover:scale-105 transition">🩺</div>
+                <h3 class="font-extrabold text-slate-900 text-base">راهنمای بالینی</h3>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">پوست، تب بدون کانون، گوارش، عفونت گوش، عفونت ادراری کودکان و تنفسی</p>
+              </button>
+
+              <button data-goto="drugs" class="text-right group bg-white hover:border-[#0284c7] border border-slate-200/80 rounded-3xl p-5 shadow-sm hover:shadow-md transition">
+                <div class="w-12 h-12 rounded-2xl bg-sky-50 text-2xl flex items-center justify-center mb-3 group-hover:scale-105 transition">:pill:</div>
+                <h3 class="font-extrabold text-slate-900 text-base">راهنمای دارویی</h3>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">مشخصات، اندیکاسیون‌ها، نکات بالینی و دوز ۱۲ آنتی‌بیوتیک</p>
+              </button>
+
+              <button data-goto="dose-calc" class="text-right group bg-white hover:border-indigo-500 border border-slate-200/80 rounded-3xl p-5 shadow-sm hover:shadow-md transition">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-2xl flex items-center justify-center mb-3 group-hover:scale-105 transition">🧮</div>
+                <h3 class="font-extrabold text-slate-900 text-base">محاسبه‌گر دوز</h3>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">۱۲ محاسبه‌گر دوز بر اساس وزن با بررسی خودکار حداکثر دوز مجاز</p>
+              </button>
+
+              <button data-goto="bmi-calc" class="text-right group bg-white hover:border-emerald-500 border border-slate-200/80 rounded-3xl p-5 shadow-sm hover:shadow-md transition">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-2xl flex items-center justify-center mb-3 group-hover:scale-105 transition">:straight_ruler:</div>
+                <h3 class="font-extrabold text-slate-900 text-base">محاسبه‌گر BMI کودکان</h3>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">محاسبه دقیق BMI همراه با یادآوری تفسیر بر اساس صدک‌های WHO/CDC</p>
+              </button>
+            </div>
+          </div>
+        `;
+
+        container.querySelectorAll('[data-goto]').forEach((btn) => {
+          btn.addEventListener('click', () => navigate(btn.getAttribute('data-goto')));
+        });
+
+        const searchInput = document.getElementById('global-search-input');
+        const resultsEl = document.getElementById('global-search-results');
+
+        function runSearch() {
+          const rawVal = searchInput.value;
+          state.globalSearchQuery = rawVal;
+          const q = rawVal.trim().toLowerCase();
+          if (!q) {
+            resultsEl.innerHTML = '';
+            return;
+          }
+const hits = [];
+          DRUGS_DATA.forEach((drug) => {
+            if (drug.name.toLowerCase().includes(q) || drug.faName.toLowerCase().includes(q)) {
+              hits.push({
+                badge: 'دارو',
+                title: ${drug.name} (${drug.faName}),
+                sub: ${drug.dosePerKg} mg/kg/day — سقف: ${drug.maxDose} mg/day,
+                action: () => navigate('drug-detail', { drugId: drug.id }),
+              });
+            }
+          });
+
+          CLINICAL_GUIDELINES.forEach((cat) => {
+            cat.items.forEach((item) => {
+              if (
+                item.title.toLowerCase().includes(q) ||
+                cat.title.toLowerCase().includes(q) ||
+                cat.enTitle.toLowerCase().includes(q)
+              ) {
+                hits.push({
+                  badge: 'بالینی',
+                  title: item.title,
+                  sub: cat.title,
+                  action: () => navigate('guideline-detail', { categoryId: cat.id, itemId: item.id }),
+                });
+              }
+            });
+          });
+
+          if (hits.length === 0) {
+            resultsEl.innerHTML = <div class="text-xs text-slate-500 py-2">موردی برای «${rawVal}» یافت نشد.</div>;
+            return;
+          }
+
+          resultsEl.innerHTML = 
+            <div class="divide-y divide-slate-100 border border-slate-200/70 rounded-2xl overflow-hidden bg-slate-50/60">
+              ${hits
+                .slice(0, 8)
+                .map(
+                  (h, idx) => 
+                <button data-hit="${idx}" class="w-full text-right px-4 py-3 hover:bg-teal-50/80 transition flex items-center justify-between gap-3">
+                  <div>
+                    <div class="text-sm font-bold text-slate-900">${h.title}</div>
+                    <div class="text-xs text-slate-500 mt-0.5">${h.sub}</div>
+                  </div>
+                  <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[#0f766e] shrink-0">${h.badge}</span>
+                </button>
+              
+                )
+                .join('')}
+            </div>
+          ;
+
+          resultsEl.querySelectorAll('[data-hit]').forEach((btn) => {
+            btn.addEventListener('click', () => hits[Number(btn.getAttribute('data-hit'))].action());
+          });
+        }
+
+        searchInput.addEventListener('input', runSearch);
+        document.getElementById('global-search-clear').addEventListener('click', () => {
+          searchInput.value = '';
+          runSearch();
+          searchInput.focus();
+        });
+        if (state.globalSearchQuery) runSearch();
+      }
+
+      /* ---------- راهنمای بالینی ---------- */
+      function renderGuidelinesList(container) {
+        container.innerHTML = 
+          <div class="space-y-5 fade-in">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${CLINICAL_GUIDELINES.map(
+                (cat) => 
+                <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm flex flex-col">
+                  <div class="flex items-center gap-3 mb-4">
+                    <div class="w-11 h-11 rounded-2xl bg-slate-100 text-xl flex items-center justify-center shrink-0">${cat.icon}</div>
+                    <div>
+                      <h3 class="font-extrabold text-slate-900 text-base">${cat.title}</h3>
+                      <div class="text-xs text-slate-500">${cat.enTitle}</div>
+                    </div>
+                  </div>
+                  <div class="space-y-2 flex-1">
+                    ${cat.items
+                      .map(
+                        (item) => `
+                      <button
+                        data-cat="${cat.id}"
+                        data-item="${item.id}"
+                        class="open-guideline w-full text-right px-4 py-3 rounded-2xl bg-slate-50 hover:bg-teal-50 border border-slate-100 hover:border-teal-200 text-sm font-semibold text-slate-700 hover:text-[#0f766e] transition flex items-center justify-between gap-2"
+>
+                        <span>${item.title}</span>
+                        <span class="text-xs font-bold text-[#0f766e] shrink-0">مشاهده ←</span>
+                      </button>
+                    
+                      )
+                      .join('')}
+                  </div>
+                </div>
+              
+              ).join('')}
+            </div>
+          </div>
+        ;
+
+        container.querySelectorAll('.open-guideline').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            navigate('guideline-detail', {
+              categoryId: btn.getAttribute('data-cat'),
+              itemId: btn.getAttribute('data-item'),
+              activeTab: null,
+            });
+          });
+        });
+      }
+
+      /* ---------- جزئیات راهنمای بالینی ---------- */
+      function renderGuidelineDetail(container, titleEl) {
+        const cat = CLINICAL_GUIDELINES.find((c) => c.id === state.viewParams.categoryId);
+        const item = cat ? cat.items.find((i) => i.id === state.viewParams.itemId) : null;
+        if (!cat || !item) {
+          navigate('guidelines', {}, false);
+          return;
+        }
+
+        titleEl.textContent = item.title;
+        let activeTabId = state.viewParams.activeTab || item.sections[0].id;
+
+        function paintDetail() {
+          const bodyHtml = item.useTabs
+            ? 
+              <div class="flex flex-wrap gap-2 mt-5 border-b border-slate-200 pb-3">
+                ${item.sections
+                  .map(
+                    (sec) => 
+                  <button
+                    data-tab-id="${sec.id}"
+                    class="guideline-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
+                      sec.id === activeTabId
+                        ? 'bg-[#0f766e] text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }"
+                  >
+                    ${sec.heading}
+                  </button>
+                
+                  )
+                  .join('')}
+              </div>
+              <div class="mt-5 p-5 rounded-2xl bg-slate-50 border border-slate-200/80 fade-in">
+                ${(() => {
+                  const cur = item.sections.find((s) => s.id === activeTabId) || item.sections[0];
+                  return 
+                    <h3 class="font-extrabold text-slate-900 text-base mb-2">${cur.heading}</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">${cur.content}</p>
+                  ;
+                })()}
+              </div>
+            
+            : 
+              <div class="mt-5 space-y-4">
+                ${item.sections
+                  .map(
+                    (sec) => 
+                  <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                    <h3 class="font-extrabold text-slate-900 text-sm mb-2">${sec.heading}</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">${sec.content}</p>
+                  </div>
+                
+                  )
+                  .join('')}
+              </div>
+            ;
+
+          container.innerHTML = 
+            <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm fade-in">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div>
+                  <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-teal-50 text-[#0f766e] mb-2">${cat.title}</span>
+                  <h1 class="text-xl font-extrabold text-slate-900">${item.title}</h1>
+                </div>
+                <button id="guideline-back-btn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
+                  بازگشت
+                </button>
+              </div>
+              ${bodyHtml}
+            </div>
+          `;
+document.getElementById('guideline-back-btn').addEventListener('click', goBack);
+          container.querySelectorAll('.guideline-tab').forEach((tabBtn) => {
+            tabBtn.addEventListener('click', () => {
+              activeTabId = tabBtn.getAttribute('data-tab-id');
+              state.viewParams.activeTab = activeTabId;
+              paintDetail();
+            });
+          });
+        }
+
+        paintDetail();
+      }
+
+      /* ---------- فهرست راهنمای ۱۲ دارو ---------- */
+      function renderDrugsList(container) {
+        container.innerHTML = 
+          <div class="space-y-5 fade-in">
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row gap-3">
+              <input
+                id="drug-search-input"
+                type="text"
+                placeholder="جست‌وجوی نام دارو (مثلاً Amoxicillin یا سفیکسیم)..."
+                class="flex-1 px-4 py-2.5 rounded-2xl border border-slate-200 focus:border-[#0f766e] outline-none text-sm bg-slate-50 focus:bg-white"
+              />
+              <button id="drug-search-clear" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
+                پاک کردن
+              </button>
+            </div>
+
+            <div id="drugs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+        ;
+
+        const input = document.getElementById('drug-search-input');
+        const grid = document.getElementById('drugs-grid');
+
+        function drawGrid() {
+          const q = input.value.trim().toLowerCase();
+          const list = DRUGS_DATA.filter(
+            (d) => !q  d.name.toLowerCase().includes(q)  d.faName.toLowerCase().includes(q)
+          );
+
+          if (list.length === 0) {
+            grid.innerHTML = <div class="col-span-full text-center py-8 text-sm text-slate-500">دارویی با این عبارت یافت نشد.</div>;
+            return;
+          }
+
+          grid.innerHTML = list
+            .map(
+              (d) => 
+            <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md hover:border-[#0f766e] transition flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-[#0284c7]">${d.dosePerKg} mg/kg/day</span>
+                  <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">سقف: ${d.maxDose} mg</span>
+                </div>
+                <h3 class="font-extrabold text-slate-900 text-base mt-3" dir="ltr">${d.name}</h3>
+                <p class="text-sm text-slate-500 mt-0.5">${d.faName}</p>
+                <div class="flex items-center justify-between mt-2">
+                  <span class="text-xs text-[#0f766e] font-semibold">${d.freqLabel}</span>
+                  ${d.details ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">اطلاعات استخراج‌شده</span>' : ''}
+                </div>
+              </div>
+
+              <div class="flex gap-2 pt-3 border-t border-slate-100">
+                <button data-drug-detail="${d.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-[#0f766e] hover:bg-teal-800 text-white text-xs font-bold transition">
+                  مشاهده اطلاعات
+                </button>
+                <button data-drug-calc="${d.id}" class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0284c7] text-xs font-bold transition">
+                  محاسبه دوز
+                </button>
+              </div>
+            </div>
+          
+            )
+            .join('');
+
+          grid.querySelectorAll('[data-drug-detail]').forEach((btn) => {
+btn.addEventListener('click', () =>
+              navigate('drug-detail', { drugId: btn.getAttribute('data-drug-detail') })
+            );
+          });
+          grid.querySelectorAll('[data-drug-calc]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.selectedDrugCalcId = btn.getAttribute('data-drug-calc');
+              navigate('dose-calc', { drugId: state.selectedDrugCalcId });
+            });
+          });
+        }
+
+        input.addEventListener('input', drawGrid);
+        document.getElementById('drug-search-clear').addEventListener('click', () => {
+          input.value = '';
+          drawGrid();
+        });
+        drawGrid();
+      }
+
+      /* ---------- جزئیات کامل یک دارو ---------- */
+      function renderFieldValue(val) {
+        if (Array.isArray(val)) {
+          return <ul class="list-disc mr-5 space-y-1 text-sm text-slate-800 font-medium">${val
+            .map((item) => <li>${item}</li>)
+            .join('')}</ul>;
+        }
+        const isMuted = val === NOT_IN_ORIGINAL || val === PENDING_EXTRACTION;
+        return <div class="text-sm ${isMuted ? 'text-slate-500 italic' : 'text-slate-900 font-semibold'} leading-relaxed">${val}</div>;
+      }
+
+      function renderDrugDetail(container, titleEl) {
+        const drug = DRUGS_DATA.find((d) => d.id === state.viewParams.drugId);
+        if (!drug) {
+          navigate('drugs', {}, false);
+          return;
+        }
+
+        titleEl.textContent = drug.name;
+
+        const d = drug.details;
+        const fields = [
+          {
+            label: 'رده دارویی (Drug Class)',
+            val: d ? d.drugClass : PENDING_EXTRACTION,
+            highlight: Boolean(d && d.drugClass !== NOT_IN_ORIGINAL),
+          },
+          {
+            label: 'مکانیسم اثر (Mechanism)',
+            val: d ? d.mechanism : PENDING_EXTRACTION,
+            highlight: Boolean(d && d.mechanism !== NOT_IN_ORIGINAL),
+          },
+          {
+            label: 'دوز کودکان (Pediatric Dose)',
+            val: ${drug.dosePerKg} mg/kg/day — ${drug.freqLabel},
+            highlight: true,
+          },
+          {
+            label: 'حداکثر دوز مجاز (Max Dose)',
+            val: ${drug.maxDose.toLocaleString('en-US')} mg/day,
+            highlight: true,
+          },
+          {
+            label: 'اندیکاسیون‌ها (Indications)',
+            val: d ? d.indications : PENDING_EXTRACTION,
+            highlight: Boolean(d && d.indications !== NOT_IN_ORIGINAL),
+          },
+          {
+            label: 'موارد منع مصرف (Contraindications)',
+            val: d ? d.contraindications : PENDING_EXTRACTION,
+            highlight: Boolean(d && d.contraindications !== NOT_IN_ORIGINAL),
+          },
+          {
+            label: 'عوارض جانبی (Side Effects)',
+            val: d ? d.sideEffects : PENDING_EXTRACTION,
+            highlight: Boolean(d && d.sideEffects !== NOT_IN_ORIGINAL),
+          },
+          {
+            label: 'نکات بالینی (Clinical Notes)',
+            val: d ? d.clinicalNotes : PENDING_EXTRACTION,
+            highlight: Boolean(d && d.clinicalNotes !== NOT_IN_ORIGINAL),
+          },
+          {
+            label: 'بیماری‌های مرتبط (Linked Diseases)',
+            val: d ? d.linkedDiseases : PENDING_EXTRACTION,
+            highlight: Boolean(d && d.linkedDiseases !== NOT_IN_ORIGINAL),
+          },
+        ];
+
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900" dir="ltr">${drug.name}</h1>
+                <p class="text-sm text-[#0f766e] font-semibold mt-0.5">${drug.faName}</p>
+</div>
+              <div class="flex items-center gap-2">
+                <button id="drug-to-calc-btn" class="px-4 py-2.5 rounded-xl bg-[#0f766e] hover:bg-teal-800 text-white text-sm font-bold transition">
+                  محاسبه دوز این دارو
+                </button>
+                <button id="drug-detail-back" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
+                  بازگشت
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+              ${fields
+                .map(
+                  (f) => 
+                <div class="p-4 rounded-2xl border ${
+                  f.highlight ? 'bg-teal-50/60 border-teal-200/80' : 'bg-slate-50 border-slate-200/70'
+                }">
+                  <div class="text-xs font-bold ${f.highlight ? 'text-[#0f766e]' : 'text-slate-500'} mb-2">${f.label}</div>
+                  ${renderFieldValue(f.val)}
+                </div>
+              
+                )
+                .join('')}
+            </div>
+          </div>
+        ;
+
+        document.getElementById('drug-to-calc-btn').addEventListener('click', () => {
+          state.selectedDrugCalcId = drug.id;
+          navigate('dose-calc', { drugId: drug.id });
+        });
+        document.getElementById('drug-detail-back').addEventListener('click', goBack);
+      }
+
+      /* ---------- ۱۲ محاسبه‌گر دوز بر اساس وزن ---------- */
+      function renderDoseCalculator(container) {
+        if (state.viewParams.drugId) {
+          state.selectedDrugCalcId = state.viewParams.drugId;
+        }
+
+        function drawCalculator() {
+          const drug = DRUGS_DATA.find((d) => d.id === state.selectedDrugCalcId) || DRUGS_DATA[0];
+
+          container.innerHTML = 
+            <div class="space-y-5 fade-in">
+              <!-- انتخاب دارو -->
+              <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
+                <div class="text-sm font-extrabold text-slate-800 mb-3">انتخاب دارو (۱۲ محاسبه‌گر اختصاصی):</div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                  ${DRUGS_DATA.map(
+                    (d) => 
+                    <button
+                      type="button"
+                      data-select-drug="${d.id}"
+                      class="calc-drug-tab text-right px-3 py-2.5 rounded-2xl border text-xs sm:text-sm font-bold transition ${
+                        d.id === drug.id
+                          ? 'bg-[#0f766e] text-white border-[#0f766e] shadow-sm'
+                          : 'bg-slate-50 hover:bg-teal-50 text-slate-700 border-slate-200/80'
+                      }"
+                    >
+                      <div class="truncate" dir="ltr">${d.name}</div>
+                      <div class="text-[11px] font-normal mt-0.5 truncate ${d.id === drug.id ? 'text-teal-100' : 'text-slate-500'}">${d.faName}</div>
+                    </button>
+                  
+                  ).join('')}
+                </div>
+              </div>
+
+              <!-- فرم محاسبه -->
+              <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                  <div>
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-900" dir="ltr">${drug.name}</h3>
+                    <div class="flex flex-wrap gap-2 mt-2 text-xs font-bold">
+                      <span class="px-3 py-1 rounded-full bg-teal-50 text-[#0f766e]">${drug.dosePerKg} mg/kg/day</span>
+                      <span class="px-3 py-1 rounded-full bg-sky-50 text-[#0284c7]">${drug.freqLabel}</span>
+<span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800">حداکثر: ${drug.maxDose.toLocaleString('en-US')} mg/day</span>
+                    </div>
+                  </div>
+                  <button id="calc-view-drug-info" type="button" class="px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0284c7] text-xs sm:text-sm font-bold transition">
+                    مشاهده اطلاعات دارو
+                  </button>
+                </div>
+
+                <form id="weight-dose-form" class="mt-5 space-y-4" novalidate>
+                  <div>
+                    <label for="patient-weight-input" class="block text-sm font-bold text-slate-700 mb-2">
+                      وزن کودک (کیلوگرم)
+                    </label>
+                    <input
+                      id="patient-weight-input"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      placeholder="مثلاً: 15.5 یا ۱۵٫۵"
+                      class="w-full sm:max-w-sm px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-[#0f766e] focus:ring-4 focus:ring-teal-600/15 outline-none text-base font-bold bg-slate-50 focus:bg-white transition"
+                    />
+                  </div>
+
+                  <div id="dose-error-box" class="hidden rounded-2xl p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-sm font-bold" role="alert"></div>
+
+                  <div class="flex flex-wrap gap-3">
+                    <button type="submit" class="px-6 py-3 rounded-2xl bg-[#0f766e] hover:bg-teal-800 text-white font-bold text-sm shadow-sm transition">
+                      محاسبه
+                    </button>
+                    <button type="button" id="dose-clear-btn" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                      پاک کردن
+                    </button>
+                  </div>
+                </form>
+
+                <!-- خروجی محاسبه -->
+                <div id="dose-result-box" class="hidden mt-6 pt-5 border-t border-slate-100 space-y-4 fade-in"></div>
+              </div>
+            </div>
+          ;
+
+          container.querySelectorAll('.calc-drug-tab').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.selectedDrugCalcId = btn.getAttribute('data-select-drug');
+              state.viewParams.drugId = state.selectedDrugCalcId;
+              drawCalculator();
+            });
+          });
+
+          document.getElementById('calc-view-drug-info').addEventListener('click', () => {
+            navigate('drug-detail', { drugId: drug.id });
+          });
+
+          const form = document.getElementById('weight-dose-form');
+          const weightInput = document.getElementById('patient-weight-input');
+          const errBox = document.getElementById('dose-error-box');
+          const resBox = document.getElementById('dose-result-box');
+
+          form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            errBox.classList.add('hidden');
+            resBox.classList.add('hidden');
+
+            const weight = parseLocalizedDecimal(weightInput.value);
+            if (!Number.isFinite(weight) || weight <= 0) {
+              errBox.textContent = 'وزن معتبر وارد کن';
+              errBox.classList.remove('hidden');
+              weightInput.focus();
+              return;
+            }
+
+            const rawDailyDose = weight * drug.dosePerKg;
+            const capApplied = rawDailyDose > drug.maxDose;
+            const finalDailyDose = capApplied ? drug.maxDose : rawDailyDose;
+            const singleDose = finalDailyDose / drug.frequency;
+
+            const statusBadge = capApplied
+              ? <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-xs sm:text-sm font-extrabold">:warning: حداکثر دوز اعمال شد</span>`
+: <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs sm:text-sm font-extrabold">✓ محاسبه شد</span>;
+
+            resBox.innerHTML = 
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-sm font-bold text-slate-700">نتیجه محاسبه برای وزن <span class="text-slate-900">${weight} کیلوگرم</span>:</div>
+                ${statusBadge}
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="p-4 rounded-2xl bg-teal-50 border border-teal-200/80">
+                  <div class="text-xs font-bold text-[#0f766e]">دوز روزانه (Daily Dose)</div>
+                  <div class="text-2xl font-extrabold text-slate-900 mt-1" dir="ltr">${formatNumber(finalDailyDose)} <span class="text-xs font-semibold text-slate-600">mg/day</span></div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200/80">
+                  <div class="text-xs font-bold text-[#0284c7]">دوز هر نوبت (Single Dose)</div>
+                  <div class="text-2xl font-extrabold text-slate-900 mt-1" dir="ltr">${formatNumber(singleDose)} <span class="text-xs font-semibold text-slate-600">mg/dose</span></div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200/80">
+                  <div class="text-xs font-bold text-indigo-700">تعداد دفعات (Frequency)</div>
+                  <div class="text-lg font-extrabold text-slate-900 mt-1.5">${drug.frequency} بار در روز</div>
+                </div>
+              </div>
+            ;
+            resBox.classList.remove('hidden');
+          });
+
+          document.getElementById('dose-clear-btn').addEventListener('click', () => {
+            weightInput.value = '';
+            errBox.classList.add('hidden');
+            resBox.classList.add('hidden');
+            weightInput.focus();
+          });
+        }
+
+        drawCalculator();
+      }
+
+      /* ---------- محاسبه‌گر BMI کودکان ---------- */
+      function renderBmiCalculator(container) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm fade-in">
+            <h3 class="font-extrabold text-slate-900 text-lg mb-1">محاسبه‌گر BMI کودکان</h3>
+            <p class="text-xs text-slate-500 mb-5">پشتیبانی خودکار از اعداد فارسی، عربی و انگلیسی</p>
+
+            <form id="bmi-form" class="space-y-4" novalidate>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="bmi-weight" class="block text-sm font-bold text-slate-700 mb-1.5">وزن (کیلوگرم)</label>
+                  <input
+                    id="bmi-weight"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    placeholder="مثلاً: 22.5"
+                    class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-[#0f766e] outline-none text-base font-bold bg-slate-50 focus:bg-white transition"
+                  />
+                </div>
+                <div>
+                  <label for="bmi-height" class="block text-sm font-bold text-slate-700 mb-1.5">قد (سانتی‌متر)</label>
+                  <input
+                    id="bmi-height"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    placeholder="مثلاً: 118"
+                    class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-[#0f766e] outline-none text-base font-bold bg-slate-50 focus:bg-white transition"
+                  />
+                </div>
+              </div>
+
+              <div id="bmi-error" class="hidden rounded-2xl p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-sm font-bold" role="alert"></div>
+<div class="flex flex-wrap gap-3">
+                <button type="submit" class="px-6 py-3 rounded-2xl bg-[#0f766e] hover:bg-teal-800 text-white font-bold text-sm shadow-sm transition">
+                  محاسبه
+                </button>
+                <button type="button" id="bmi-clear-btn" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                  پاک کردن
+                </button>
+              </div>
+            </form>
+
+            <div id="bmi-result" class="hidden mt-6 pt-5 border-t border-slate-100 space-y-4 fade-in"></div>
+          </div>
+        ;
+
+        const form = document.getElementById('bmi-form');
+        const weightEl = document.getElementById('bmi-weight');
+        const heightEl = document.getElementById('bmi-height');
+        const errBox = document.getElementById('bmi-error');
+        const resBox = document.getElementById('bmi-result');
+
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          errBox.classList.add('hidden');
+          resBox.classList.add('hidden');
+
+          const weight = parseLocalizedDecimal(weightEl.value);
+          const heightCm = parseLocalizedDecimal(heightEl.value);
+
+          if (!Number.isFinite(weight) || weight <= 0 || weight > 250) {
+            errBox.textContent = 'لطفاً وزن معتبر (بزرگ‌تر از صفر) وارد کنید.';
+            errBox.classList.remove('hidden');
+            weightEl.focus();
+            return;
+          }
+          if (!Number.isFinite(heightCm) || heightCm <= 0 || heightCm > 250) {
+            errBox.textContent = 'لطفاً قد معتبر به سانتی‌متر وارد کنید.';
+            errBox.classList.remove('hidden');
+            heightEl.focus();
+            return;
+          }
+
+          const heightM = heightCm / 100;
+          const bmi = weight / (heightM * heightM);
+
+          resBox.innerHTML = 
+            <div class="p-5 rounded-2xl bg-teal-50 border border-teal-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-[#0f766e]">شاخص توده بدنی (BMI)</div>
+                <div class="text-3xl font-extrabold text-slate-900 mt-1" dir="ltr">${bmi.toFixed(1)} <span class="text-sm font-semibold text-slate-600">kg/m²</span></div>
+              </div>
+              <div class="text-xs text-slate-700 space-y-1">
+                <div>وزن: <strong>${weight} کیلوگرم</strong></div>
+                <div>قد: <strong>${heightCm} سانتی‌متر (${heightM.toFixed(2)} متر)</strong></div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 text-sky-950 text-xs sm:text-sm leading-relaxed">
+              <strong>یادآوری بالینی کودکان:</strong> تفسیر BMI در کودکان و نوجوانان نباید بر اساس حدود قطع بزرگسالان انجام شود؛ بلکه باید حتماً با <strong>منحنی‌های صدکی رشد بر اساس سن و جنس (WHO / CDC)</strong> تطبیق داده شود.
+            </div>
+          `;
+          resBox.classList.remove('hidden');
+        });
+
+        document.getElementById('bmi-clear-btn').addEventListener('click', () => {
+          form.reset();
+          errBox.classList.add('hidden');
+          resBox.classList.add('hidden');
+          weightEl.focus();
+        });
+      }
+
+      /* =========================================================
+         ۹. بازیابی نشست از sessionStorage
+         ========================================================= */
+      (function restoreSession() {
+        try {
+          const saved = sessionStorage.getItem(SESSION_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && parsed.doctorName) {
+              state.doctorName = parsed.doctorName;
+              state.logStatusText = parsed.logStatusText || 'درخواست ثبت ورود ارسال شد.';
+              enterApp(false);
+            }
+          }
+        } catch (err) {}
+      })();
+    })();
+  </script>
+</body>
+</html>
